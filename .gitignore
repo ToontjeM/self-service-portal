@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+kubeconfig-*
+data/
+.claude/settings.local.json.tmp.*

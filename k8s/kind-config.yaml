@@ -1,0 +1,50 @@
+# 3-node Kind cluster for the self-service portal's Postgres clusters.
+# NodePorts 30100-30139 are published on localhost so every deployed cluster
+# is reachable at localhost:<nodePort>. Keep in sync with NODEPORT_MIN/MAX in app.py.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30100, hostPort: 30100, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30101, hostPort: 30101, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30102, hostPort: 30102, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30103, hostPort: 30103, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30104, hostPort: 30104, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30105, hostPort: 30105, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30106, hostPort: 30106, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30107, hostPort: 30107, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30108, hostPort: 30108, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30109, hostPort: 30109, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30110, hostPort: 30110, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30111, hostPort: 30111, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30112, hostPort: 30112, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30113, hostPort: 30113, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30114, hostPort: 30114, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30115, hostPort: 30115, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30116, hostPort: 30116, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30117, hostPort: 30117, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30118, hostPort: 30118, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30119, hostPort: 30119, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30120, hostPort: 30120, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30121, hostPort: 30121, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30122, hostPort: 30122, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30123, hostPort: 30123, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30124, hostPort: 30124, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30125, hostPort: 30125, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30126, hostPort: 30126, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30127, hostPort: 30127, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30128, hostPort: 30128, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30129, hostPort: 30129, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30130, hostPort: 30130, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30131, hostPort: 30131, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30132, hostPort: 30132, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30133, hostPort: 30133, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30134, hostPort: 30134, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30135, hostPort: 30135, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30136, hostPort: 30136, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30137, hostPort: 30137, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30138, hostPort: 30138, listenAddress: "127.0.0.1", protocol: TCP }
+      - { containerPort: 30139, hostPort: 30139, listenAddress: "127.0.0.1", protocol: TCP }
+  - role: worker
+  - role: worker

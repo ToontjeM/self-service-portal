@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postgres Self-Service Portal</title>
+<style>
+:root {
+  --abyss:#0D1E25; --deep:#1E3D4A; --coal:#28495A; --slate:#567F8D; --mist:#A8C2CA;
+  --frost:#E8F2F5; --gold:#E7C568; --green:#05825F; --orange:#F89E5D; --coral:#E96F4C;
+  --font: "Roboto", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --head: "Roboto Condensed", "Roboto", "Arial Narrow", sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);font-size:14px;color:var(--coal);background:#fff;min-height:100vh}
+h1,h2,h3{font-family:var(--head);font-weight:800;color:var(--coal)}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+
+/* login */
+#login{min-height:100vh;background:var(--abyss);display:flex;align-items:center;justify-content:center}
+#login .box{width:460px;padding:40px}
+#login h1{color:#fff;font-size:34px;line-height:1.1}
+#login .bar{width:56px;height:4px;background:var(--gold);margin:16px 0 14px}
+#login p{color:var(--mist);margin-bottom:26px}
+.persona{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;
+  background:var(--deep);border:1px solid var(--coal);color:#fff;border-radius:8px;transition:.15s}
+.persona:hover{border-color:var(--gold)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--gold);color:var(--abyss);font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex:none}
+.persona small{display:block;color:var(--mist)}
+
+/* shell */
+#topbar{background:var(--coal);color:#fff;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:3px solid var(--gold)}
+#topbar .brand{font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:.3px}
+#topbar .brand span{color:var(--gold)}
+#topbar nav{display:flex;gap:4px;margin-left:36px}
+#topbar nav button{background:none;border:none;color:var(--mist);padding:8px 14px;border-radius:6px;font-size:14px}
+#topbar nav button:hover{color:#fff}
+#topbar nav button.active{color:#fff;background:var(--deep)}
+#topbar .left,#topbar .right{display:flex;align-items:center;gap:14px}
+.role{font-size:11px;text-transform:uppercase;letter-spacing:1px;background:var(--gold);color:var(--abyss);padding:2px 8px;border-radius:10px;font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:32px 28px 60px}
+.eyebrow{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--slate);font-weight:600}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}
+.pagehead h2{font-size:30px}
+
+.btn{border:1px solid var(--coal);background:#fff;color:var(--coal);padding:7px 16px;border-radius:6px;font-size:13px}
+.btn:hover{background:var(--frost)}
+.btn.primary{background:var(--coal);color:#fff}
+.btn.primary:hover{background:var(--deep)}
+.btn.danger{border-color:var(--coral);color:var(--coral)}
+.btn.danger:hover{background:#fdeeea}
+.btn.sm{padding:3px 10px;font-size:12px}
+.btn.ghost{background:none;border-color:var(--mist);color:#fff}
+.btn.ghost:hover{background:var(--deep)}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:30px}
+.stat{padding:18px 0 0;border-top:1px solid var(--mist)}
+.stat .v{font-family:var(--head);font-weight:800;font-size:40px;color:var(--coal);line-height:1}
+.stat .l{color:var(--slate);margin-top:6px;font-size:13px}
+.stat.hero{background:var(--coal);border:none;padding:18px 20px;border-radius:10px}
+.stat.hero .v{color:#fff}.stat.hero .l{color:var(--mist)}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--slate);padding:10px 12px;border-bottom:2px solid var(--coal)}
+td{padding:13px 12px;border-bottom:1px solid var(--frost);vertical-align:middle}
+tr.row:hover td{background:var(--frost)}
+.name{font-weight:600}
+.sub{color:var(--slate);font-size:12px}
+.chip{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;background:var(--frost);color:var(--coal);border:1px solid var(--mist)}
+.chip.epas{background:var(--gold);border-color:var(--gold);color:var(--abyss)}
+.chip.pge{background:var(--coal);border-color:var(--coal);color:#fff}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--mist)}
+.dot.running{background:var(--green)}.dot.provisioning{background:var(--orange);animation:pulse 1.2s infinite}.dot.failed{background:var(--coral)}
+@keyframes pulse{50%{opacity:.3}}
+.empty{padding:50px;text-align:center;color:var(--slate);border:1px dashed var(--mist);border-radius:10px}
+.actions{display:flex;gap:6px;justify-content:flex-end}
+.pods{display:none;background:var(--frost)}
+.pods.open{display:table-row}
+.pods td{padding:10px 12px 14px}
+.pod{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--mist);border-radius:6px;padding:4px 10px;margin:0 8px 4px 0;font-size:12px}
+
+/* catalog */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px}
+.card{border:1px solid var(--mist);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:10px;background:#fff}
+.card:hover{border-color:var(--coal)}
+.card h3{font-size:21px}
+.card p{color:var(--slate);flex:1}
+.specs{display:flex;flex-wrap:wrap;gap:6px}
+.card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:12px;border-top:1px solid var(--frost)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(13,30,37,.6);display:flex;align-items:center;justify-content:center;z-index:100}
+.dialog{background:#fff;border-radius:12px;width:520px;max-width:94vw;padding:28px;border-top:4px solid var(--gold);max-height:92vh;overflow:auto}
+.dialog h2{font-size:24px;margin-bottom:4px}
+label{display:block;font-size:12px;font-weight:600;color:var(--slate);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.8px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--mist);border-radius:6px;font:inherit;color:var(--coal)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--coal)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dialog .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.err{color:var(--coral);margin-top:12px;font-size:13px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin-top:14px}
+.kv div:nth-child(odd){color:var(--slate);font-size:12px;text-transform:uppercase;letter-spacing:.8px;padding-top:3px}
+code{background:var(--frost);padding:2px 6px;border-radius:4px;font-size:12.5px;word-break:break-all}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--abyss);color:#fff;padding:10px 20px;border-radius:8px;border-left:4px solid var(--gold);z-index:200}
+.banner{background:var(--frost);border-left:4px solid var(--gold);padding:10px 14px;border-radius:4px;margin-bottom:20px;color:var(--coal)}
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <div class="box">
+    <div class="eyebrow" style="color:var(--mist)">EDB Postgres AI</div>
+    <h1>Postgres<br>Self-Service Portal</h1>
+    <div class="bar"></div>
+    <p>Deploy PostgreSQL, Postgres Extended and EPAS clusters from approved templates. Choose a persona to sign in.</p>
+    <div id="personas"></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div id="topbar">
+    <div class="left">
+      <div class="brand">EDB <span>Self-Service Portal</span></div>
+      <nav id="nav"></nav>
+    </div>
+    <div class="right">
+      <span id="whoami"></span><span class="role" id="role"></span>
+      <button class="btn ghost sm" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+  <main id="view"></main>
+</div>
+
+<div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="dialog" id="dialog"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+let WARNINGS = [], ME = null, META = {flavors: {}}, TEMPLATES = [], CLUSTERS = [], PAGE = 'dashboard', OPEN = new Set(), timer = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isAdmin = () => ME && ME.role === 'admin';
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api' + path, {method, headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined});
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== '/login') { clearInterval(timer); closeModal(); toast('Your session expired. Please sign in again.'); init(); }
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3000); }
+
+async function init() {
+  const d = await api('/me');
+  META = d; ME = d.user;
+  if (!ME) {
+    $('#login').classList.remove('hidden'); $('#app').classList.add('hidden');
+    $('#personas').innerHTML = d.users.map(u => `<button class="persona" onclick="login('${u.id}')">
+      <div class="avatar">${esc(u.name[0])}</div><div>${esc(u.name)}<small>${u.role === 'admin' ? 'Admin · creates templates, sees all clusters' : 'User · deploys templates, sees own clusters'}</small></div></button>`).join('');
+    return;
+  }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#whoami').textContent = ME.name; $('#role').textContent = ME.role;
+  const tabs = isAdmin() ? [['dashboard','Dashboard'],['templates','Templates']]
+                         : [['dashboard','My clusters'],['catalog','Catalog']];
+  $('#nav').innerHTML = tabs.map(([k,l]) => `<button data-p="${k}" onclick="go('${k}')">${l}</button>`).join('');
+  go('dashboard');
+}
+async function login(u) { await api('/login', 'POST', {user: u}); init(); }
+async function logout() { await api('/logout', 'POST'); clearInterval(timer); init(); }
+
+function go(p) {
+  PAGE = p;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+  clearInterval(timer);
+  refresh();
+  if (p === 'dashboard') timer = setInterval(refresh, 4000);
+}
+async function refresh() {
+  try {
+    let r; [TEMPLATES, r] = await Promise.all([api('/templates'), api('/clusters')]);
+    CLUSTERS = r.clusters; WARNINGS = r.warnings;
+  } catch (e) { if (/signed in/.test(e.message)) return init(); }
+  render();
+}
+function render() {
+  const v = $('#view');
+  if (PAGE === 'dashboard') v.innerHTML = dashboard();
+  else if (PAGE === 'catalog') v.innerHTML = catalog();
+  else v.innerHTML = templatesPage();
+}
+
+/* ---------- dashboard ---------- */
+function targetChip(t) { return `<span class="chip">${{docker: '🐳 Docker', vbox: '🖥 VirtualBox'}[t] || '☸ Kind'}</span>`; }
+function flavorChip(f) { return `<span class="chip ${f}">${esc(META.flavors[f]?.label || f)}</span>`; }
+function dashboard() {
+  const banner = WARNINGS.map(w => `<div class="banner">${esc(META.targets[w.target].label)} unavailable: ${esc(w.message)}</div>`).join('');
+  const cl = CLUSTERS || [];
+  const run = cl.filter(c => c.state === 'running').length, prov = cl.filter(c => c.state === 'provisioning').length;
+  const inst = cl.reduce((a, c) => a + c.instances, 0);
+  const owners = new Set(cl.map(c => c.owner)).size;
+  const stats = isAdmin()
+    ? [[cl.length,'Clusters', true],[run,'Running'],[inst,'Postgres instances'],[owners,'Users with clusters']]
+    : [[cl.length,'My clusters', true],[run,'Running'],[prov,'Provisioning'],[inst,'Postgres instances']];
+  return `${banner}
+  <div class="pagehead"><div><div class="eyebrow">${isAdmin() ? 'Admin · all clusters' : 'My clusters'}</div>
+    <h2>${isAdmin() ? 'Fleet dashboard' : 'Your databases'}</h2></div>
+    ${isAdmin() ? '' : '<button class="btn primary" onclick="go(\'catalog\')">+ Deploy a cluster</button>'}</div>
+  <div class="stats">${stats.map(([v,l,h]) => `<div class="stat ${h ? 'hero' : ''}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
+  ${cl.length ? clusterTable(cl) : `<div class="empty">${isAdmin() ? 'No clusters are running yet.' : 'You have no clusters yet. Open the catalog to deploy one.'}</div>`}`;
+}
+function clusterTable(cl) {
+  return `<table><thead><tr><th>Cluster</th>${isAdmin() ? '<th>Owner</th>' : ''}<th>Flavor</th><th>Target</th><th>Template</th><th>Status</th><th>Nodes</th><th>Port</th><th></th></tr></thead><tbody>
+  ${cl.map(c => `<tr class="row"><td><div class="name">${esc(c.name)}</div><div class="sub">${esc(c.storage || '')} · ${esc((c.image||'').split('/').pop())}</div></td>
+    ${isAdmin() ? `<td>${esc(c.owner)}</td>` : ''}
+    <td>${flavorChip(c.flavor)}</td><td>${targetChip(c.target)}</td><td>${esc(c.template)}</td>
+    <td><span class="dot ${c.state}"></span>${c.state === 'running' ? 'Running' : c.state === 'failed' ? 'Failed' : 'Provisioning'}<div class="sub">${esc(c.phase)}</div></td>
+    <td>${c.ready}/${c.instances}</td><td>${c.port ?? '–'}</td>
+    <td><div class="actions"><button class="btn sm" onclick="togglePods('${c.name}')">Nodes</button>
+      <button class="btn sm" onclick="connectInfo('${c.name}')" ${c.state !== 'running' ? 'disabled' : ''}>Connect</button>
+      <button class="btn sm danger" onclick="del('${c.name}')">Delete</button></div></td></tr>
+    <tr class="pods ${OPEN.has(c.name) ? 'open' : ''}" id="pods-${c.name}"><td colspan="${isAdmin() ? 9 : 8}">${c.pods.length ? c.pods.map(p =>
+      `<span class="pod"><span class="dot ${p.ready ? 'running' : 'provisioning'}"></span>${esc(p.name)} · ${esc(p.role || p.phase)} · ${esc(p.node || 'pending')}</span>`).join('') : '<span class="sub">No pods yet</span>'}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+function togglePods(n) { OPEN.has(n) ? OPEN.delete(n) : OPEN.add(n); $('#pods-' + n).classList.toggle('open'); }
+async function del(n) {
+  if (!confirm(`Delete cluster "${n}" and all of its data?`)) return;
+  try { await api('/clusters/' + n, 'DELETE'); toast(`Deleting ${n}…`); refresh(); } catch (e) { toast(e.message); }
+}
+async function connectInfo(n) {
+  try {
+    const c = await api(`/clusters/${n}/credentials`);
+    openModal(`<h2>Connect to ${esc(n)}</h2><div class="sub">From this machine</div>
+      <div class="kv"><div>Target</div><div>${targetChip(c.target)}</div><div>Host</div><div><code>localhost</code></div><div>Port</div><div><code>${c.port}</code></div>
+      <div>Database</div><div><code>${esc(c.database)}</code></div><div>User</div><div><code>${esc(c.user)}</code></div>
+      <div>Password</div><div><code>${esc(c.password)}</code></div><div>URI</div><div><code>${esc(c.uri)}</code></div>
+      <div>psql</div><div><code>psql "${esc(c.uri)}"</code></div></div>
+      <div class="foot"><button class="btn" onclick="navigator.clipboard.writeText('${esc(c.uri)}');toast('URI copied')">Copy URI</button><button class="btn primary" onclick="closeModal()">Close</button></div>`);
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- catalog (user) ---------- */
+function specChips(t) {
+  return `${flavorChip(t.flavor)}<span class="chip">v${esc(t.version)}</span><span class="chip">${t.instances} node${t.instances > 1 ? 's' : ''}</span>
+    <span class="chip">${t.storage_gb} GB</span><span class="chip">${esc(t.cpu)} CPU</span><span class="chip">${esc(t.memory)}</span>`;
+}
+const tplTargets = t => t.targets || Object.keys(META.targets);
+function catalog() {
+  return `<div class="pagehead"><div><div class="eyebrow">Catalog</div><h2>Deploy a cluster</h2></div></div>
+  ${TEMPLATES.length ? `<div class="grid">${TEMPLATES.map(t => `<div class="card"><h3>${esc(t.name)}</h3><p>${esc(t.description || '')}</p>
+    <div class="specs">${specChips(t)}</div>
+    <div class="foot"><span class="sub">${tplTargets(t).map(x => META.targets[x].label).join(' · ')}</span><button class="btn primary" onclick="deployDialog('${t.id}')">Deploy</button></div></div>`).join('')}</div>`
+    : '<div class="empty">No templates yet. Ask an admin to create one.</div>'}`;
+}
+function deployDialog(id) {
+  const t = TEMPLATES.find(x => x.id === id);
+  openModal(`<h2>Deploy ${esc(t.name)}</h2><div class="specs" style="margin-top:8px">${specChips(t)}</div>
+    <label>Cluster name</label><input id="d-name" placeholder="e.g. orders-db" maxlength="30" autofocus>
+    <label>Where to deploy</label>
+    <select id="d-target" onchange="targetNote(${JSON.stringify(t.instances)})">${tplTargets(t).map(x => `<option value="${x}">${esc(META.targets[x].label)}</option>`).join('')}</select>
+    <div class="sub" id="d-note" style="margin-top:6px"></div>
+    <div class="err" id="d-err"></div>
+    <div class="foot"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="deploy('${id}')">Deploy</button></div>`);
+  targetNote(t.instances);
+}
+function targetNote(n) {
+  const t = $('#d-target').value;
+  $('#d-note').textContent = META.targets[t].note + (t === 'docker' && n > 1 ? ` The template asks for ${n} nodes; Docker deploys 1.` : '');
+}
+async function deploy(id) {
+  try {
+    const r = await api('/clusters', 'POST', {template_id: id, name: $('#d-name').value, target: $('#d-target').value});
+    closeModal(); toast(`Deploying ${r.name}…`); go('dashboard');
+  } catch (e) { $('#d-err').textContent = e.message; }
+}
+
+/* ---------- templates (admin) ---------- */
+function templatesPage() {
+  return `<div class="pagehead"><div><div class="eyebrow">Admin</div><h2>Cluster templates</h2></div>
+    <button class="btn primary" onclick="tplDialog()">+ New template</button></div>
+  <table><thead><tr><th>Template</th><th>Flavor</th><th>Version</th><th>Nodes</th><th>Storage</th><th>CPU / Memory</th><th>Targets</th><th></th></tr></thead><tbody>
+  ${TEMPLATES.map(t => `<tr class="row"><td><div class="name">${esc(t.name)}</div><div class="sub">${esc(t.description || '')}</div></td>
+    <td>${flavorChip(t.flavor)}</td><td>${esc(t.version)}</td><td>${t.instances}</td><td>${t.storage_gb} GB</td><td>${esc(t.cpu)} / ${esc(t.memory)}</td><td>${tplTargets(t).map(targetChip).join(' ')}</td>
+    <td><div class="actions"><button class="btn sm" onclick="tplDialog('${t.id}')">Edit</button><button class="btn sm danger" onclick="tplDel('${t.id}')">Delete</button></div></td></tr>`).join('')}
+  </tbody></table>`;
+}
+function tplDialog(id) {
+  const t = TEMPLATES.find(x => x.id === id) || {flavor: 'pg', version: '17', instances: 1, storage_gb: 1, cpu: '500m', memory: '512Mi', name: '', description: ''};
+  openModal(`<h2>${id ? 'Edit' : 'New'} template</h2>
+    <label>Name</label><input id="t-name" value="${esc(t.name)}">
+    <label>Description</label><textarea id="t-desc" rows="2">${esc(t.description)}</textarea>
+    <div class="two"><div><label>Flavor</label><select id="t-flavor" onchange="fillVersions()">${Object.entries(META.flavors).map(([k, f]) => `<option value="${k}" ${k === t.flavor ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select></div>
+    <div><label>Version</label><select id="t-version"></select></div></div>
+    <div class="two"><div><label>Nodes (1-5)</label><input id="t-inst" type="number" min="1" max="5" value="${t.instances}"></div>
+    <div><label>Storage (GB)</label><input id="t-storage" type="number" min="1" max="100" value="${t.storage_gb}"></div></div>
+    <div class="two"><div><label>CPU</label><input id="t-cpu" value="${esc(t.cpu)}"></div><div><label>Memory</label><input id="t-mem" value="${esc(t.memory)}"></div></div>
+    <label>Allowed deployment targets</label>
+    <div>${Object.entries(META.targets).map(([k, v]) => `<label style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;margin-right:18px;color:var(--coal)"><input type="checkbox" class="t-target" value="${k}" style="width:auto" ${tplTargets(t).includes(k) ? 'checked' : ''}>${esc(v.label)}</label>`).join('')}</div>
+    <div class="err" id="t-err"></div>
+    <div class="foot"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="tplSave('${id || ''}')">Save</button></div>`);
+  fillVersions(t.version);
+}
+function fillVersions(sel) {
+  const f = $('#t-flavor').value;
+  $('#t-version').innerHTML = META.flavors[f].versions.map(v => `<option ${v === sel ? 'selected' : ''}>${v}</option>`).join('');
+}
+async function tplSave(id) {
+  const body = {name: $('#t-name').value, description: $('#t-desc').value, flavor: $('#t-flavor').value, version: $('#t-version').value,
+    targets: [...document.querySelectorAll('.t-target:checked')].map(x => x.value), instances: $('#t-inst').value, storage_gb: $('#t-storage').value, cpu: $('#t-cpu').value, memory: $('#t-mem').value};
+  try { await api('/templates' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body); closeModal(); toast('Template saved'); refresh(); }
+  catch (e) { $('#t-err').textContent = e.message; }
+}
+async function tplDel(id) {
+  if (!confirm('Delete this template? Running clusters are not affected.')) return;
+  await api('/templates/' + id, 'DELETE'); refresh();
+}
+
+function openModal(html) { $('#dialog').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+init();
+</script>
+</body>
+</html>
